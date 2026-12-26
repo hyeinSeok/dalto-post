@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>달토끼 우체국</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Andika:wght@400;700&family=Gaegu&display=swap" rel="stylesheet">
+
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#E2EEFB">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="달토끼">
+<style>
+body { margin: 0; } .gate { min-height: 100vh; box-sizing: border-box; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; background: #E2EEFB; color: #23304D; font: 18px/1.5 'Gowun Dodum', system-ui, sans-serif; text-align: center; word-break: keep-all; }
+.gate h1 { font: 400 34px 'Jua', system-ui, sans-serif; margin: 0; } .gate p { margin: 0; max-width: 22em; } .gate form { display: grid; gap: 14px; justify-items: center; }
+.gate input { font: 24px ui-monospace, monospace; text-align: center; width: min(15em, 80vw); box-sizing: border-box; padding: 12px; border: 2.5px solid #23304D; border-radius: 14px; background: #fff; color: #23304D; }
+.gate button { font: 22px 'Jua', system-ui, sans-serif; padding: 12px 28px; border: 2.5px solid #23304D; border-radius: 999px; background: #FFC83D; color: #23304D; box-shadow: 0 4px 0 #23304D; }
+</style>
+</head>
+<body>
+<main class="gate" id="gate"><h1>달토끼 우체국</h1><p id="gate-note" aria-live="polite">편지를 준비하고 있어요.</p></main>
+<script>
+// 초대 코드로 잠근 앱을 연다. 코드에서 만든 열쇠는 이 기기 안에만 적어 두어 한 번만 넣으면 된다
+(async () => {
+  const KEY = 'dalto-gate', SALT = 'bo8I3BMmv+LATjWcGEzPlw==', gate = document.getElementById('gate'), note = document.getElementById('gate-note');
+  const bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, keep = v => { try { localStorage.setItem(KEY, v); } catch (e) { } };
+  let box = null;
+  const file = async () => { if (!box) { const r = await fetch('app.bin?v=011e3f'); if (!r.ok) throw 0; box = new Uint8Array(await r.arrayBuffer()); } return box; };
+  // 코드 → 열쇠. 코드를 하나씩 넣어 보는 데 오래 걸리게 여러 번 돌린다
+  async function make(code) {
+    const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+    return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(SALT), iterations: 300000 }, raw, 256))));
+  }
+  async function open(key) { // 열쇠가 맞지 않으면 null
+    const b = await file(); let zip;
+    try { const k = await crypto.subtle.importKey('raw', bytes(key), 'AES-GCM', false, ['decrypt']); zip = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, k, b.subarray(12)); } catch (e) { return null; }
+    return JSON.parse(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  }
+  function start(app) {
+    const st = document.createElement('style'); st.textContent = app.css; document.head.appendChild(st); gate.remove(); document.body.insertAdjacentHTML('afterbegin', app.body);
+    for (const t of app.js) { const s = document.createElement('script'); s.textContent = t; document.body.appendChild(s); }
+  }
+  function ask(t) {
+    note.textContent = t || '초대받은 가족만 쓰는 앱이에요. 초대 코드를 넣어 주세요.'; if (document.getElementById('code')) return;
+    const f = document.createElement('form'); f.innerHTML = '<input id="code" aria-label="초대 코드" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx"><button>열기</button>'; gate.appendChild(f);
+    f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; note.textContent = '확인하고 있어요.'; if (!await go(document.getElementById('code').value)) b.disabled = false; };
+  }
+  async function go(code) {
+    try {
+      const key = await make(code.toLowerCase().replace(/[^a-z0-9]/g, '')), app = await open(key);
+      if (!app) { ask('코드가 맞지 않아요. 다시 확인해 주세요.'); return false; }
+      keep(key); start(app); return true;
+    } catch (e) { ask('인터넷에 연결되어 있는지 확인하고 다시 해 주세요.'); return false; }
+  }
+  if (!window.DecompressionStream) { note.textContent = '이 브라우저에서는 열 수 없어요. Chrome이나 Safari를 새 버전으로 바꿔 주세요.'; return; }
+  const link = /^#invite=([\w-]+)$/.exec(location.hash); if (link) { history.replaceState(null, '', location.pathname); if (await go(link[1])) return; return; }
+  const key = load(KEY); if (!key) return ask();
+  try { const app = await open(key); if (app) start(app); else ask('초대 코드가 바뀌었어요. 새 코드를 넣어 주세요.'); } catch (e) { note.textContent = '앱을 불러오지 못했어요. 인터넷에 연결하고 다시 열어 주세요.'; }
+})();
+</script>
+</body>
+</html>
