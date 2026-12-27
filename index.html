@@ -31,7 +31,7 @@ body { margin: 0; } .gate { min-height: 100vh; box-sizing: border-box; display: 
   const bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
   const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, keep = v => { try { localStorage.setItem(KEY, v); } catch (e) { } };
   let box = null;
-  const file = async () => { if (!box) { const r = await fetch('app.bin?v=f2b431'); if (!r.ok) throw 0; box = new Uint8Array(await r.arrayBuffer()); } return box; };
+  const file = async () => { if (!box) { const r = await fetch('app.bin?v=2a977d'); if (!r.ok) throw 0; box = new Uint8Array(await r.arrayBuffer()); } return box; };
   // 코드 → 열쇠. 코드를 하나씩 넣어 보는 데 오래 걸리게 여러 번 돌린다
   async function make(code) {
     const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
