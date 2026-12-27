@@ -31,7 +31,7 @@ body { margin: 0; } .gate { min-height: 100vh; box-sizing: border-box; display: 
   const bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
   const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, keep = v => { try { localStorage.setItem(KEY, v); } catch (e) { } };
   let box = null;
-  const file = async () => { if (!box) { const r = await fetch('app.bin?v=011e3f'); if (!r.ok) throw 0; box = new Uint8Array(await r.arrayBuffer()); } return box; };
+  const file = async () => { if (!box) { const r = await fetch('app.bin?v=569479'); if (!r.ok) throw 0; box = new Uint8Array(await r.arrayBuffer()); } return box; };
   // 코드 → 열쇠. 코드를 하나씩 넣어 보는 데 오래 걸리게 여러 번 돌린다
   async function make(code) {
     const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
@@ -42,7 +42,9 @@ body { margin: 0; } .gate { min-height: 100vh; box-sizing: border-box; display: 
     try { const k = await crypto.subtle.importKey('raw', bytes(key), 'AES-GCM', false, ['decrypt']); zip = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, k, b.subarray(12)); } catch (e) { return null; }
     return JSON.parse(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
   }
-  function start(app) {
+  function start(app, key) {
+    // 목소리 파일도 같은 열쇠로 잠겨 있다
+    const k = crypto.subtle.importKey('raw', bytes(key), 'AES-GCM', false, ['decrypt']); window.DALTO_OPEN = async b => crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(b, 0, 12) }, await k, new Uint8Array(b, 12));
     const st = document.createElement('style'); st.textContent = app.css; document.head.appendChild(st); gate.remove(); document.body.insertAdjacentHTML('afterbegin', app.body);
     for (const t of app.js) { const s = document.createElement('script'); s.textContent = t; document.body.appendChild(s); }
   }
@@ -55,13 +57,13 @@ body { margin: 0; } .gate { min-height: 100vh; box-sizing: border-box; display: 
     try {
       const key = await make(code.toLowerCase().replace(/[^a-z0-9]/g, '')), app = await open(key);
       if (!app) { ask('코드가 맞지 않아요. 다시 확인해 주세요.'); return false; }
-      keep(key); start(app); return true;
+      keep(key); start(app, key); return true;
     } catch (e) { ask('인터넷에 연결되어 있는지 확인하고 다시 해 주세요.'); return false; }
   }
   if (!window.DecompressionStream) { note.textContent = '이 브라우저에서는 열 수 없어요. Chrome이나 Safari를 새 버전으로 바꿔 주세요.'; return; }
   const link = /^#invite=([\w-]+)$/.exec(location.hash); if (link) { history.replaceState(null, '', location.pathname); if (await go(link[1])) return; return; }
   const key = load(KEY); if (!key) return ask();
-  try { const app = await open(key); if (app) start(app); else ask('초대 코드가 바뀌었어요. 새 코드를 넣어 주세요.'); } catch (e) { note.textContent = '앱을 불러오지 못했어요. 인터넷에 연결하고 다시 열어 주세요.'; }
+  try { const app = await open(key); if (app) start(app, key); else ask('초대 코드가 바뀌었어요. 새 코드를 넣어 주세요.'); } catch (e) { note.textContent = '앱을 불러오지 못했어요. 인터넷에 연결하고 다시 열어 주세요.'; }
 })();
 </script>
 </body>

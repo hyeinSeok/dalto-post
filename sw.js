@@ -1,4 +1,4 @@
-const NAME = 'dalto-6a846d04e1', FILES = ["./","index.html","manifest.webmanifest","app.bin","icon-180.png","icon-192.png","icon-512.png","voice/bright.json"];
+const NAME = 'dalto-ecd560f94d', FILES = ["./","index.html","manifest.webmanifest","app.bin","icon-180.png","icon-192.png","icon-512.png","voice/sohee.json"];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))))); // 새 판은 받아만 두고 기다린다. 업데이트를 누르거나 앱을 닫았다 열면 바뀐다
 self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('dalto-') && n !== NAME && n !== 'dalto-fonts').map(n => caches.delete(n)))).then(() => self.clients.claim())));
